@@ -1,0 +1,6 @@
+{
+  "name": "CIRVEX",
+  "description": "Electronic Design Automation and SPICE Circuit Simulation Platform with Unified Schematic Capture, Breadboard Prototyping, and Virtual Instruments.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

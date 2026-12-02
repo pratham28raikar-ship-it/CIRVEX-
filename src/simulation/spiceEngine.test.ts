@@ -1,0 +1,166 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { CIRCUIT_TEMPLATES } from '../data/templates';
+import { resolveBreadboardConnectivity, resolveSchematicConnectivity } from '../engine/connectivity';
+import { runSpiceSimulation } from './spiceEngine';
+
+test('Crossing schematic wires without junction remain isolated', () => {
+  const tpl = structuredClone(CIRCUIT_TEMPLATES[0]); // DC + Resistor
+  // Add two crossing wires that do NOT share an endpoint or junction
+  tpl.schematicWires.push(
+    { id: 'cross_h', points: [{ x: 600, y: 200 }, { x: 700, y: 200 }] },
+    { id: 'cross_v', points: [{ x: 650, y: 150 }, { x: 650, y: 250 }] }
+  );
+  // Put two unconnected resistors on the crossing wires
+  tpl.components.push(
+    {
+      id: 'rx1',
+      typeId: 'resistor',
+      ref: 'RX1',
+      properties: { resistance: 1000 },
+      schematic: { x: 560, y: 200, rotation: 0, mirror: false }, // p2 at 600,200
+      breadboard: { x: 0, y: 0, rotation: 0, pinHoles: {} },
+    },
+    {
+      id: 'rx2',
+      typeId: 'resistor',
+      ref: 'RX2',
+      properties: { resistance: 1000 },
+      schematic: { x: 650, y: 110, rotation: 90, mirror: false }, // p2 at 650,150
+      breadboard: { x: 0, y: 0, rotation: 0, pinHoles: {} },
+    }
+  );
+
+  const conn = resolveSchematicConnectivity(tpl);
+  assert.notEqual(
+    conn.pinToNet['rx1:p2'],
+    conn.pinToNet['rx2:p2'],
+    'Crossing wires without a junction dot must NOT be electrically connected'
+  );
+
+  // Now add a junction at (650, 200) -> they MUST connect
+  tpl.schematicJunctions.push({ id: 'j_cross', x: 650, y: 200 });
+  const connJoined = resolveSchematicConnectivity(tpl);
+  assert.equal(
+    connJoined.pinToNet['rx1:p2'],
+    connJoined.pinToNet['rx2:p2'],
+    'Crossing wires with a junction dot MUST share the same net'
+  );
+});
+
+test('Breadboard central IC channel isolates row E from row F', () => {
+  const tpl = structuredClone(CIRCUIT_TEMPLATES[0]);
+  const conn = resolveBreadboardConnectivity(tpl);
+  assert.equal(conn.holeToNet['E12'] !== undefined, true);
+  assert.equal(conn.holeToNet['A12'], conn.holeToNet['E12'], 'Rows A..E in col 12 must share connectivity');
+  assert.notEqual(conn.holeToNet['E12'], conn.holeToNet['F12'], 'Central channel must isolate E12 from F12');
+});
+
+test('TEST 1: DC source + resistor + ground (Schematic & Breadboard)', () => {
+  const tpl = structuredClone(CIRCUIT_TEMPLATES[0]);
+  for (const mode of ['schematic', 'breadboard'] as const) {
+    const res = runSpiceSimulation(tpl, mode);
+    assert.equal(res.success, true, `Mode ${mode} failed: ${res.errors.join('; ')}`);
+    const opR1 = res.componentOp['c_r1'];
+    assert.ok(Math.abs(opR1.voltageDrop - 5.0) < 0.01, `Expected 5V across R1, got ${opR1.voltageDrop}`);
+    assert.ok(Math.abs(opR1.current - 0.005) < 1e-4, `Expected 5mA through R1, got ${opR1.current}`);
+  }
+});
+
+test('TEST 2: DC source + resistor + LED + ground (Schematic & Breadboard)', () => {
+  const tpl = structuredClone(CIRCUIT_TEMPLATES[1]);
+  for (const mode of ['schematic', 'breadboard'] as const) {
+    const res = runSpiceSimulation(tpl, mode);
+    assert.equal(res.success, true, `Mode ${mode} failed: ${res.errors.join('; ')}`);
+    const opD1 = res.componentOp['c_d1'];
+    assert.ok(opD1.voltageDrop > 1.7 && opD1.voltageDrop < 2.3, `LED Vf out of range: ${opD1.voltageDrop}`);
+    assert.ok(opD1.current > 0.011 && opD1.current < 0.016, `LED If out of range: ${opD1.current}`);
+    assert.equal(opD1.stateLabel, 'LIT');
+  }
+});
+
+test('TEST 3: Two resistors in series voltage divider (Schematic & Breadboard)', () => {
+  const tpl = structuredClone(CIRCUIT_TEMPLATES[2]);
+  for (const mode of ['schematic', 'breadboard'] as const) {
+    const res = runSpiceSimulation(tpl, mode);
+    assert.equal(res.success, true);
+    const opR2 = res.componentOp['c_r2'];
+    assert.ok(Math.abs(opR2.voltageDrop - 5.0) < 0.01, `Expected 5V across R2, got ${opR2.voltageDrop}`);
+    assert.ok(Math.abs(opR2.current - 0.005) < 1e-4);
+  }
+});
+
+test('TEST 4: Two resistors in parallel (Schematic & Breadboard)', () => {
+  const tpl = structuredClone(CIRCUIT_TEMPLATES[3]);
+  for (const mode of ['schematic', 'breadboard'] as const) {
+    const res = runSpiceSimulation(tpl, mode);
+    assert.equal(res.success, true);
+    const opV1 = res.componentOp['c_v1'];
+    const opR1 = res.componentOp['c_r1'];
+    const opR2 = res.componentOp['c_r2'];
+    assert.ok(Math.abs(opR1.current - 0.01) < 1e-4);
+    assert.ok(Math.abs(opR2.current - 0.01) < 1e-4);
+    assert.ok(Math.abs(opV1.current - 0.02) < 2e-4, `Expected 20mA total current, got ${opV1.current}`);
+  }
+});
+
+test('TEST 5: RC charging transient curve (Schematic & Breadboard)', () => {
+  const tpl = structuredClone(CIRCUIT_TEMPLATES[4]); // 5V, R=1k, C=10uF -> tau = 10ms
+  for (const mode of ['schematic', 'breadboard'] as const) {
+    const res = runSpiceSimulation(tpl, mode);
+    assert.equal(res.success, true);
+    assert.ok(res.xAxis.length > 20);
+    // Find capacitor node voltage trace
+    const vCapTrace = res.waveforms.find((w) => w.unit === 'V' && Math.abs(w.values[0]) < 1.0);
+    assert.ok(vCapTrace, 'Expected capacitor voltage waveform starting near 0V');
+    const lastV = vCapTrace.values[vCapTrace.values.length - 1];
+    // At t = 5*tau = 50ms, Vc ≈ 5 * (1 - e^-5) ≈ 4.966V
+    assert.ok(lastV > 4.85 && lastV <= 5.01, `Expected final Vc near 4.97V, got ${lastV}`);
+    // At t ≈ 10ms (tau), Vc ≈ 5 * (1 - e^-1) ≈ 3.16V
+    const idxTau = res.xAxis.findIndex((t) => t >= 0.01);
+    const vTau = vCapTrace.values[idxTau];
+    assert.ok(vTau > 2.9 && vTau < 3.4, `Expected Vc(tau) near 3.16V, got ${vTau}`);
+  }
+});
+
+test('TEST 6: AC source + voltage divider (Transient + AC Sweep)', () => {
+  const tpl = structuredClone(CIRCUIT_TEMPLATES[5]);
+  const tranRes = runSpiceSimulation(tpl, 'schematic');
+  assert.equal(tranRes.success, true);
+  const outWave = tranRes.waveforms.find((w) => w.id.includes('OUTPUT'));
+  assert.ok(outWave, 'Expected OUTPUT transient waveform');
+  const peak = Math.max(...outWave.values);
+  assert.ok(Math.abs(peak - 1.0) < 0.05, `Expected 1.0V peak on OUTPUT, got ${peak}`);
+
+  tpl.simulationConfig.mode = 'ac';
+  const acRes = runSpiceSimulation(tpl, 'schematic');
+  assert.equal(acRes.success, true);
+  const acOut = acRes.waveforms.find((w) => w.id.includes('OUTPUT'));
+  assert.ok(acOut, 'Expected AC Bode magnitude waveform');
+  // 50/50 divider -> -6.02 dB
+  assert.ok(Math.abs(acOut.values[0] - -6.02) < 0.2, `Expected -6.02 dB, got ${acOut.values[0]}`);
+});
+
+test('TEST 7: NE555 astable oscillator toggles high and low in transient simulation', () => {
+  const tpl = structuredClone(CIRCUIT_TEMPLATES[6]);
+  for (const mode of ['schematic', 'breadboard'] as const) {
+    const res = runSpiceSimulation(tpl, mode);
+    assert.equal(res.success, true, `NE555 ${mode} failed: ${res.errors.join('; ')}`);
+    // Check that an output voltage trace oscillates between low (<0.5V) and high (>3.2V)
+    const voltageTraces = res.waveforms.filter((w) => w.unit === 'V');
+    const oscillating = voltageTraces.some((w) => {
+      const minV = Math.min(...w.values);
+      const maxV = Math.max(...w.values);
+      return minV < 0.5 && maxV > 3.2;
+    });
+    assert.equal(oscillating, true, `Expected NE555 output to oscillate in ${mode} mode`);
+  }
+});
+
+test('Validation rejects missing ground reference without fabricating results', () => {
+  const tpl = structuredClone(CIRCUIT_TEMPLATES[0]);
+  tpl.components = tpl.components.filter((c) => c.typeId !== 'ground');
+  const res = runSpiceSimulation(tpl, 'schematic');
+  assert.equal(res.success, false);
+  assert.ok(res.errors.some((e) => e.toLowerCase().includes('ground')));
+});
