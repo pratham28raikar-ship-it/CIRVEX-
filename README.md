@@ -113,7 +113,7 @@ CIRVEX is an ongoing software project. Its simulation capabilities are intended 
 
 ## License
 
-License information is yet to be finalised.
+CIRVEX is released under the [MIT License](LICENSE). Copyright (c) 2026 Pratham Raikar.
 
 ## Author
 
