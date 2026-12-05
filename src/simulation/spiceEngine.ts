@@ -859,7 +859,10 @@ export function runSpiceSimulation(
         const va = pinVoltages.p1 ?? pinVoltages.pos ?? 0;
         const vb = pinVoltages.p2 ?? pinVoltages.neg ?? 0;
         vDrop = va - vb;
-        current = 0;
+        current = capStates.get(comp.id)?.prevCurrent ?? 0;
+      } else if (comp.typeId === 'inductor') {
+        vDrop = (pinVoltages.p1 ?? 0) - (pinVoltages.p2 ?? 0);
+        current = indStates.get(comp.id)?.prevCurrent ?? 0;
       } else if (comp.typeId === 'potentiometer') {
         const rTot = Math.max(10, Number(comp.properties.resistance ?? 10000));
         const pct = Math.min(99, Math.max(1, Number(comp.properties.wiperPercent ?? 50))) / 100;
