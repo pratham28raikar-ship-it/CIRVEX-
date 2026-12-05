@@ -164,3 +164,18 @@ test('Validation rejects missing ground reference without fabricating results', 
   assert.equal(res.success, false);
   assert.ok(res.errors.some((e) => e.toLowerCase().includes('ground')));
 });
+
+test('Transient analysis warns when the requested timestep is coarsened by the sample limit', () => {
+  const tpl = structuredClone(CIRCUIT_TEMPLATES[4]);
+  tpl.simulationConfig.mode = 'tran';
+  tpl.simulationConfig.tranDuration = 0.05;
+  tpl.simulationConfig.tranStep = 1e-6;
+
+  const res = runSpiceSimulation(tpl, 'schematic');
+  assert.equal(res.success, true, res.errors.join('; '));
+  assert.equal(res.xAxis.length, 601, 'The current solver limit should produce 600 intervals plus the initial sample');
+  assert.ok(
+    res.warnings.some((warning) => warning.toLowerCase().includes('timestep was coarsened')),
+    'The result must disclose that the requested timestep was not preserved'
+  );
+});
