@@ -16,7 +16,9 @@ This document records what the automated test suite currently checks. It is inte
 | Ground validation | Missing ground reference | The simulator rejects a circuit without a ground reference |
 | Transient sample limit | Requested timestep finer than the sample budget allows | The result reports when the requested timestep is coarsened |
 | RC timestep refinement | Coarse and fine timestep runs | The finer run is required to reduce final-voltage error relative to the analytical RC result |
-| Inductor transient | Inductor current waveform | A finite, positive inductor-current waveform is required |
+| Inductor transient | Inductor current waveform | A finite, positive inductor-current waveform is required; final component current is checked against the last waveform sample |
+| NPN bias point | Common-emitter 2N2222-style test circuit | Base-emitter forward bias, collector headroom, positive collector-current estimate and forward-active classification are checked |
+| Series RLC transient | Underdamped 10 mH / 10 Ω / 10 µF step response | First capacitor-voltage peak time and overshoot are checked against the analytical second-order response |
 
 ## Implementation details to interpret carefully
 
