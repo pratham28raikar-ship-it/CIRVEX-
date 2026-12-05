@@ -289,7 +289,10 @@ test('NPN common-emitter bias point reports a forward-active operating point', (
   assert.ok(q1, 'Expected Q1 operating-point data');
   assert.ok(q1.pinVoltages.base - q1.pinVoltages.emitter > 0.5, 'Expected forward-biased base-emitter junction');
   assert.ok(q1.pinVoltages.collector - q1.pinVoltages.emitter > 0.2, 'Expected collector above emitter');
-  assert.ok(q1.current > 0, 'Expected positive collector-current estimate, got ' + q1.current);
+  // First-order load-line reference: (5 V - VBE) / 220 kΩ × β, with VBE near 0.55 V for this simplified Shockley model.
+  // This predicts approximately 3 mA collector current and about 2 V at the collector.
+  assert.ok(q1.current > 0.0024 && q1.current < 0.0035, 'Expected collector current near the 3 mA load-line estimate, got ' + q1.current);
+  assert.ok(q1.pinVoltages.collector > 1.5 && q1.pinVoltages.collector < 2.8, 'Expected collector voltage near 2 V, got ' + q1.pinVoltages.collector);
   assert.equal(q1.stateLabel, 'FORWARD ACTIVE');
 });
 
@@ -355,7 +358,10 @@ test('PNP common-emitter bias point reports a forward-active operating point', (
   assert.ok(qp1, 'Expected QP1 operating-point data');
   assert.ok(qp1.pinVoltages.emitter - qp1.pinVoltages.base > 0.5, 'Expected forward-biased emitter-base junction');
   assert.ok(qp1.pinVoltages.emitter - qp1.pinVoltages.collector > 0.2, 'Expected emitter above collector');
-  assert.ok(qp1.current > 0, 'Expected positive PNP collector-current estimate, got ' + qp1.current);
+  // First-order load-line reference: (5 V - VEB) / 220 kΩ × β, giving roughly 2.4 mA for VEB near 0.55 V.
+  // The 1 kΩ collector load then places the collector around 2.4 V above ground.
+  assert.ok(qp1.current > 0.0018 && qp1.current < 0.0030, 'Expected collector current near the 2.4 mA load-line estimate, got ' + qp1.current);
+  assert.ok(qp1.pinVoltages.collector > 1.5 && qp1.pinVoltages.collector < 3.3, 'Expected collector voltage near 2.4 V, got ' + qp1.pinVoltages.collector);
   assert.equal(qp1.stateLabel, 'FORWARD ACTIVE');
 });
 
