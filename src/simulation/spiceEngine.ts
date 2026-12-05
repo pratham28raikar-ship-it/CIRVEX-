@@ -940,7 +940,7 @@ export function runSpiceSimulation(
 
     // Track currents on resistors, LEDs, sources, capacitors
     const trackedComponents = compiled.filter((c) =>
-      ['resistor', 'led', 'diode', 'capacitor', 'electrolytic_cap', 'dc_source', 'battery', 'ac_source', 'pulse_source'].includes(
+      ['resistor', 'led', 'diode', 'capacitor', 'electrolytic_cap', 'inductor', 'dc_source', 'battery', 'ac_source', 'pulse_source'].includes(
         c.comp.typeId
       )
     );
@@ -992,7 +992,8 @@ export function runSpiceSimulation(
       }
       for (const st of indStates.values()) {
         const vNow = getNodeV(sol, st.pNode) - getNodeV(sol, st.nNode);
-        st.prevCurrent = st.prevCurrent + (dt / st.inductance) * (vNow - st.prevCurrent * st.seriesR);
+        // Keep the stored inductor current consistent with the backward-Euler companion model stamped above.
+        st.prevCurrent = (vNow + (st.inductance / dt) * st.prevCurrent) / (st.seriesR + st.inductance / dt);
         st.prevVoltage = vNow;
       }
 
@@ -1006,6 +1007,8 @@ export function runSpiceSimulation(
         } else if (comp.typeId === 'led' || comp.typeId === 'diode') {
           const params = getDiodeParams(comp);
           iVal = evalDiodeIV(getNodeV(sol, nodes.anode) - getNodeV(sol, nodes.cathode), params.isVal, params.nCoeff, params.bv).id;
+        } else if (comp.typeId === 'inductor') {
+          iVal = indStates.get(comp.id)?.prevCurrent ?? 0;
         } else {
           const vs = vSources.find((v) => v.compId === comp.id);
           if (vs) iVal = -(sol[numNodes + vs.branchIndex] ?? 0);
