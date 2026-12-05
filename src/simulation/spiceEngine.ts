@@ -612,12 +612,25 @@ export function runSpiceSimulation(
             const gm = beta * geb;
             stampConductance(A, nodes.emitter, nodes.base, geb);
             stampCurrentSource(b, nodes.emitter, nodes.base, ib - geb * veb);
+
+            // PNP conventional collector current flows from emitter to collector.
+            // Linearize Ic = beta * Id(Veb) and stamp its controlled-source
+            // derivatives into both terminal equations for Newton-Raphson.
             const vec = getV(x, nodes.emitter) - getV(x, nodes.collector);
             const satScale = vec > 0.2 ? 1.0 : Math.max(0, vec / 0.2);
             const gmEff = gm * satScale;
             const icEff = ic * satScale;
-            stampCurrentSource(b, nodes.emitter, nodes.collector, icEff);
-            void gmEff;
+            const iEq = icEff - gmEff * veb;
+            if (nodes.emitter > 0) {
+              A[nodes.emitter - 1][nodes.emitter - 1] += gmEff;
+              if (nodes.base > 0) A[nodes.emitter - 1][nodes.base - 1] -= gmEff;
+              b[nodes.emitter - 1] -= iEq;
+            }
+            if (nodes.collector > 0) {
+              A[nodes.collector - 1][nodes.emitter - 1] -= gmEff;
+              if (nodes.base > 0) A[nodes.collector - 1][nodes.base - 1] += gmEff;
+              b[nodes.collector - 1] += iEq;
+            }
             stampConductance(A, nodes.emitter, nodes.collector, 1e-5);
             break;
           }
