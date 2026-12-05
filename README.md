@@ -107,6 +107,11 @@ The production server serves the built frontend and the backend API.
 | POST | `/api/netlist` | Generates a circuit netlist |
 | POST | `/api/simulate` | Executes a circuit simulation |
 
+## Research and Validation Documentation
+
+- [Simulator validation coverage](docs/VALIDATION.md) — automated checks, solver details and outstanding validation work.
+- [Recent virtual-laboratory literature](docs/LITERATURE_REVIEW_SOURCES.md) — candidate peer-reviewed sources for the related-work section.
+
 ## Project Status
 
 CIRVEX is an ongoing software project. Its simulation capabilities are intended primarily for introductory and educational circuit-design activities. Component models and supported analyses have limitations, and results should be interpreted within those limitations.
