@@ -205,3 +205,27 @@ test('AC RC low-pass response includes the expected phase lag', () => {
     `Expected approximately ${expectedPhase.toFixed(1)}° phase, got ${output.phaseValues[0]}°`
   );
 });
+
+test('RC transient timestep refinement moves the final voltage toward the analytical solution', () => {
+  const runAtStep = (tranStep: number) => {
+    const tpl = structuredClone(CIRCUIT_TEMPLATES[4]);
+    tpl.simulationConfig.mode = 'tran';
+    tpl.simulationConfig.tranDuration = 0.05;
+    tpl.simulationConfig.tranStep = tranStep;
+    const res = runSpiceSimulation(tpl, 'schematic');
+    assert.equal(res.success, true, res.errors.join('; '));
+    const vCap = res.waveforms.find((w) => w.id.includes('VCAP'));
+    assert.ok(vCap, 'Expected capacitor voltage waveform');
+    return vCap.values[vCap.values.length - 1];
+  };
+
+  const coarseFinal = runAtStep(5e-4);
+  const fineFinal = runAtStep(1e-4);
+  const analyticalFinal = 5 * (1 - Math.exp(-0.05 / (1000 * 10e-6)));
+
+  assert.ok(
+    Math.abs(fineFinal - analyticalFinal) < Math.abs(coarseFinal - analyticalFinal),
+    `Expected timestep refinement to reduce final-voltage error; coarse=${coarseFinal}, fine=${fineFinal}, analytical=${analyticalFinal}`
+  );
+});
+
