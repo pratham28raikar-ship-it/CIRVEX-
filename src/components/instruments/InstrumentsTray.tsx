@@ -185,7 +185,7 @@ export const InstrumentsTray: React.FC<InstrumentsTrayProps> = ({
               {/* Segmented Readout Screen */}
               <div className="my-2 px-3 py-2.5 bg-[#14532d] border-2 border-slate-700 rounded text-right">
                 <div className="text-[10px] font-mono-tabular text-emerald-300 uppercase">
-                  {dmmMode} · {simulationResult?.success ? 'TRUE RMS / DC' : 'STANDBY'}
+                  {dmmMode} · {simulationResult?.success ? (project.simulationConfig.mode === 'tran' ? 'FINAL SAMPLE' : 'DC OPERATING POINT') : 'STANDBY'}
                 </div>
                 <div
                   data-testid="dmm-readout"
