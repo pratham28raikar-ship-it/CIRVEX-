@@ -251,3 +251,32 @@ test('Inductor transient analysis reports a finite current waveform', () => {
   );
 });
 
+test('NPN common-emitter bias point reports a forward-active operating point', () => {
+  const tpl = structuredClone(CIRCUIT_TEMPLATES[0]);
+  tpl.components = [
+    tpl.components.find((c) => c.id === 'c_v1')!,
+    { id: 'rb', typeId: 'resistor', ref: 'RB', properties: { resistance: 220000 }, schematic: { x: 320, y: 240, rotation: 0, mirror: false }, breadboard: { x: 0, y: 0, rotation: 0, pinHoles: {} } },
+    { id: 'rc', typeId: 'resistor', ref: 'RC', properties: { resistance: 1000 }, schematic: { x: 560, y: 200, rotation: 90, mirror: false }, breadboard: { x: 0, y: 0, rotation: 0, pinHoles: {} } },
+    { id: 'q1', typeId: 'npn', ref: 'Q1', properties: { model: '2N2222', beta: 150 }, schematic: { x: 440, y: 240, rotation: 0, mirror: false }, breadboard: { x: 0, y: 0, rotation: 0, pinHoles: {} } },
+    tpl.components.find((c) => c.id === 'c_gnd')!,
+  ];
+  tpl.schematicWires = [
+    { id: 'vcc_base', points: [{ x: 240, y: 200 }, { x: 240, y: 240 }, { x: 280, y: 240 }] },
+    { id: 'base_q', points: [{ x: 360, y: 240 }, { x: 400, y: 240 }] },
+    { id: 'vcc_collector', points: [{ x: 240, y: 200 }, { x: 560, y: 160 }] },
+    { id: 'collector_q', points: [{ x: 560, y: 240 }, { x: 520, y: 240 }, { x: 520, y: 200 }, { x: 460, y: 200 }] },
+    { id: 'emitter_gnd', points: [{ x: 460, y: 280 }, { x: 460, y: 320 }, { x: 320, y: 320 }] },
+    { id: 'source_gnd', points: [{ x: 240, y: 280 }, { x: 240, y: 320 }, { x: 320, y: 320 }] },
+  ];
+  tpl.schematicJunctions = [{ id: 'j_vcc', x: 240, y: 200 }, { id: 'j_gnd', x: 320, y: 320 }];
+  tpl.schematicNetLabels = [];
+  tpl.simulationConfig.mode = 'op';
+  const res = runSpiceSimulation(tpl, 'schematic');
+  assert.equal(res.success, true, res.errors.join('; '));
+  const q1 = res.componentOp.q1;
+  assert.ok(q1, 'Expected Q1 operating-point data');
+  assert.ok(q1.pinVoltages.base - q1.pinVoltages.emitter > 0.5, 'Expected forward-biased base-emitter junction');
+  assert.ok(q1.pinVoltages.collector - q1.pinVoltages.emitter > 0.2, 'Expected collector above emitter');
+  assert.ok(q1.current > 0, 'Expected positive collector-current estimate, got ' + q1.current);
+  assert.equal(q1.stateLabel, 'FORWARD ACTIVE');
+});
