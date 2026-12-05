@@ -410,3 +410,46 @@ test('Series RLC timestep refinement moves the first peak toward the analytical 
     `Expected finer timestep to reduce combined RLC peak error; coarse=${JSON.stringify(coarse)}, fine=${JSON.stringify(fine)}`
   );
 });
+
+test('AC RC low-pass Bode magnitude and phase match analytical response across a frequency sweep', () => {
+  const tpl = structuredClone(CIRCUIT_TEMPLATES[4]);
+  const source = tpl.components.find((c) => c.id === 'c_v1')!;
+  source.typeId = 'ac_source';
+  source.properties = {
+    amplitude: 1,
+    frequency: 100,
+    dcOffset: 0,
+    phase: 0,
+    acMagnitude: 1,
+  };
+  tpl.simulationConfig.mode = 'ac';
+  tpl.simulationConfig.acStartFreq = 1;
+  tpl.simulationConfig.acStopFreq = 10000;
+  tpl.simulationConfig.acPointsPerDecade = 10;
+
+  const result = runSpiceSimulation(tpl, 'schematic');
+  assert.equal(result.success, true, result.errors.join('; '));
+  const output = result.waveforms.find((w) => w.id.includes('VCAP'));
+  assert.ok(output, 'Expected capacitor output Bode trace');
+  assert.ok(output.phaseValues, 'Expected Bode phase trace');
+  assert.equal(output.values.length, result.xAxis.length);
+  assert.equal(output.phaseValues.length, result.xAxis.length);
+  assert.ok(result.xAxis.length >= 30, 'Expected a multi-decade frequency sweep');
+
+  const resistance = 1000;
+  const capacitance = 10e-6;
+  for (let i = 0; i < result.xAxis.length; i++) {
+    const frequency = result.xAxis[i];
+    const omegaRC = 2 * Math.PI * frequency * resistance * capacitance;
+    const expectedMagnitudeDb = 20 * Math.log10(1 / Math.sqrt(1 + omegaRC * omegaRC));
+    const expectedPhaseDeg = -(Math.atan(omegaRC) * 180) / Math.PI;
+    assert.ok(
+      Math.abs(output.values[i] - expectedMagnitudeDb) < 0.5,
+      'Magnitude mismatch at ' + frequency + ' Hz: expected ' + expectedMagnitudeDb + ' dB, got ' + output.values[i] + ' dB'
+    );
+    assert.ok(
+      Math.abs(output.phaseValues[i] - expectedPhaseDeg) < 2,
+      'Phase mismatch at ' + frequency + ' Hz: expected ' + expectedPhaseDeg + '°, got ' + output.phaseValues[i] + '°'
+    );
+  }
+});
