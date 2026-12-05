@@ -27,6 +27,7 @@ This document records what the automated test suite currently checks. It is inte
 - Nonlinear operating points use Newton–Raphson iteration. A solution is rejected when the iteration budget is exhausted without meeting the convergence criterion.
 - Transient capacitor and inductor companion models use Backward Euler integration.
 - Transient runs are currently limited to 600 intervals. If the requested step would exceed that budget, the effective step is increased and a warning is returned.
+- AC frequency points are now treated as required solves: if the complex MNA system is singular at a point, the analysis returns an explicit failure with the frequency instead of silently omitting that point and producing misaligned traces.
 - The inductor waveform test checks that current samples are present, finite and positive. It is not yet an analytical accuracy benchmark for an RL or RLC response.
 - BJT operating-point values are currently derived from the simplified transistor model and require dedicated bias-point validation before quantitative accuracy claims are made.
 
