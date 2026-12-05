@@ -328,3 +328,33 @@ test('Series RLC step response shows the expected underdamped capacitor overshoo
   assert.ok(Math.abs(peakTime - expectedPeakTime) < 3e-4, 'Unexpected first RLC peak time: ' + peakTime);
   assert.ok(Math.abs(peakVoltage - expectedPeakVoltage) < 0.8, 'Expected RLC peak near ' + expectedPeakVoltage + 'V, got ' + peakVoltage);
 });
+
+test('PNP common-emitter bias point reports a forward-active operating point', () => {
+  const tpl = structuredClone(CIRCUIT_TEMPLATES[0]);
+  tpl.components = [
+    tpl.components.find((c) => c.id === 'c_v1')!,
+    { id: 'rbp', typeId: 'resistor', ref: 'RBP', properties: { resistance: 220000 }, schematic: { x: 320, y: 240, rotation: 0, mirror: false }, breadboard: { x: 0, y: 0, rotation: 0, pinHoles: {} } },
+    { id: 'rcp', typeId: 'resistor', ref: 'RCP', properties: { resistance: 1000 }, schematic: { x: 560, y: 280, rotation: 90, mirror: false }, breadboard: { x: 0, y: 0, rotation: 0, pinHoles: {} } },
+    { id: 'qp1', typeId: 'pnp', ref: 'QP1', properties: { model: '2N3906', beta: 120 }, schematic: { x: 440, y: 240, rotation: 0, mirror: false }, breadboard: { x: 0, y: 0, rotation: 0, pinHoles: {} } },
+    tpl.components.find((c) => c.id === 'c_gnd')!,
+  ];
+  tpl.schematicWires = [
+    { id: 'vcc_emitter', points: [{ x: 240, y: 200 }, { x: 240, y: 160 }, { x: 460, y: 160 }, { x: 460, y: 200 }] },
+    { id: 'base_pnp', points: [{ x: 400, y: 240 }, { x: 360, y: 240 }] },
+    { id: 'base_ground', points: [{ x: 280, y: 240 }, { x: 280, y: 280 }, { x: 240, y: 280 }] },
+    { id: 'collector_rc', points: [{ x: 460, y: 280 }, { x: 520, y: 280 }, { x: 520, y: 240 }, { x: 560, y: 240 }] },
+    { id: 'rc_ground', points: [{ x: 560, y: 320 }, { x: 560, y: 360 }, { x: 320, y: 360 }, { x: 320, y: 320 }] },
+    { id: 'source_ground', points: [{ x: 240, y: 280 }, { x: 240, y: 320 }, { x: 320, y: 320 }] },
+  ];
+  tpl.schematicJunctions = [{ id: 'j_gnd', x: 320, y: 320 }];
+  tpl.schematicNetLabels = [];
+  tpl.simulationConfig.mode = 'op';
+  const res = runSpiceSimulation(tpl, 'schematic');
+  assert.equal(res.success, true, res.errors.join('; '));
+  const qp1 = res.componentOp.qp1;
+  assert.ok(qp1, 'Expected QP1 operating-point data');
+  assert.ok(qp1.pinVoltages.emitter - qp1.pinVoltages.base > 0.5, 'Expected forward-biased emitter-base junction');
+  assert.ok(qp1.pinVoltages.emitter - qp1.pinVoltages.collector > 0.2, 'Expected emitter above collector');
+  assert.ok(qp1.current > 0, 'Expected positive PNP collector-current estimate, got ' + qp1.current);
+  assert.equal(qp1.stateLabel, 'FORWARD ACTIVE');
+});
