@@ -280,3 +280,39 @@ test('NPN common-emitter bias point reports a forward-active operating point', (
   assert.ok(q1.current > 0, 'Expected positive collector-current estimate, got ' + q1.current);
   assert.equal(q1.stateLabel, 'FORWARD ACTIVE');
 });
+
+test('Series RLC step response shows the expected underdamped capacitor overshoot', () => {
+  const tpl = structuredClone(CIRCUIT_TEMPLATES[4]);
+  const inductor = tpl.components.find((c) => c.id === 'c_r1')!;
+  inductor.typeId = 'inductor';
+  inductor.ref = 'L1';
+  inductor.properties = { inductance: 10e-3, seriesResistance: 0.01 };
+  const capacitor = tpl.components.find((c) => c.id === 'c_c1')!;
+  capacitor.schematic.x = 620;
+  tpl.components.push({ id: 'c_series_r', typeId: 'resistor', ref: 'R2', properties: { resistance: 10 }, schematic: { x: 520, y: 180, rotation: 0, mirror: false }, breadboard: { x: 0, y: 0, rotation: 0, pinHoles: {} } });
+  tpl.schematicWires = [
+    { id: 'w1', points: [{ x: 220, y: 200 }, { x: 220, y: 180 }, { x: 300, y: 180 }] },
+    { id: 'w2', points: [{ x: 380, y: 180 }, { x: 480, y: 180 }] },
+    { id: 'w3', points: [{ x: 560, y: 180 }, { x: 620, y: 180 }, { x: 620, y: 200 }], netLabel: 'VCAP' },
+    { id: 'w4', points: [{ x: 220, y: 280 }, { x: 220, y: 320 }, { x: 620, y: 320 }, { x: 620, y: 280 }] },
+  ];
+  tpl.schematicJunctions = [{ id: 'j1', x: 320, y: 320 }];
+  tpl.schematicNetLabels = [{ id: 'nl1', name: 'VCAP', x: 620, y: 180 }];
+  tpl.simulationConfig.mode = 'tran';
+  tpl.simulationConfig.tranDuration = 0.01;
+  tpl.simulationConfig.tranStep = 2e-5;
+  const res = runSpiceSimulation(tpl, 'schematic');
+  assert.equal(res.success, true, res.errors.join('; '));
+  const vCap = res.waveforms.find((w) => w.id.includes('VCAP'));
+  assert.ok(vCap, 'Expected capacitor voltage waveform');
+  const peakIndex = vCap.values.reduce((best, value, index, values) => value > values[best] ? index : best, 0);
+  const peakVoltage = vCap.values[peakIndex];
+  const peakTime = res.xAxis[peakIndex];
+  const alpha = 10 / (2 * 10e-3);
+  const omega0 = 1 / Math.sqrt(10e-3 * 10e-6);
+  const omegaD = Math.sqrt(omega0 * omega0 - alpha * alpha);
+  const expectedPeakTime = Math.PI / omegaD;
+  const expectedPeakVoltage = 5 * (1 + Math.exp(-alpha * expectedPeakTime));
+  assert.ok(Math.abs(peakTime - expectedPeakTime) < 3e-4, 'Unexpected first RLC peak time: ' + peakTime);
+  assert.ok(Math.abs(peakVoltage - expectedPeakVoltage) < 0.8, 'Expected RLC peak near ' + expectedPeakVoltage + 'V, got ' + peakVoltage);
+});
