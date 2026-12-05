@@ -863,6 +863,22 @@ export function runSpiceSimulation(
         const pct = Math.min(99, Math.max(1, Number(comp.properties.wiperPercent ?? 50))) / 100;
         vDrop = (pinVoltages.p1 ?? 0) - (pinVoltages.p2 ?? 0);
         current = ((pinVoltages.p1 ?? 0) - (pinVoltages.wiper ?? 0)) / (rTot * pct);
+      } else if (comp.typeId === 'npn') {
+        const vbe = (pinVoltages.base ?? 0) - (pinVoltages.emitter ?? 0);
+        const vce = (pinVoltages.collector ?? 0) - (pinVoltages.emitter ?? 0);
+        const beta = Math.max(10, Number(comp.properties.beta ?? 150));
+        const { id: ib } = evalDiodeIV(vbe, 1e-14, 1.0);
+        vDrop = vce;
+        current = beta * ib;
+        stateLabel = current < 1e-7 ? 'CUTOFF' : vce <= 0.2 ? 'SATURATED' : 'FORWARD ACTIVE';
+      } else if (comp.typeId === 'pnp') {
+        const veb = (pinVoltages.emitter ?? 0) - (pinVoltages.base ?? 0);
+        const vec = (pinVoltages.emitter ?? 0) - (pinVoltages.collector ?? 0);
+        const beta = Math.max(10, Number(comp.properties.beta ?? 120));
+        const { id: ib } = evalDiodeIV(veb, 1e-14, 1.0);
+        vDrop = vec;
+        current = beta * ib;
+        stateLabel = current < 1e-7 ? 'CUTOFF' : vec <= 0.2 ? 'SATURATED' : 'FORWARD ACTIVE';
       } else {
         const vs = vSources.find((v) => v.compId === comp.id);
         if (vs) {
