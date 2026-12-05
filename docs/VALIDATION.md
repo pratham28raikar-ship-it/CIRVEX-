@@ -1,0 +1,41 @@
+# CIRVEX Validation Notes
+
+This document records what the automated test suite currently checks. It is intentionally conservative: passing software tests demonstrate that the implemented code meets the stated assertions, not that every component model is equivalent to a commercial SPICE simulator.
+
+## Automated checks currently in the test suite
+
+| Area | Test coverage | What the test establishes |
+|---|---|---|
+| Schematic connectivity | Crossing wires, with and without an explicit junction | Crossing wires remain separate unless a junction is declared |
+| Breadboard connectivity | Central IC channel | Rows E and F are electrically isolated |
+| DC resistive circuits | Single resistor, series divider, parallel resistors | Calculated voltages and currents are within stated tolerances for these examples |
+| LED circuit | DC source, current-limiting resistor and LED | Forward voltage, current range and LED state are checked |
+| RC transient | Charging waveform | Selected waveform samples are checked against the expected RC charging behaviour |
+| AC response | Resistive divider and RC low-pass | Gain for a 50/50 divider and phase lag at a selected RC frequency are checked |
+| NE555 transient | Astable example | An output waveform is checked for both low and high levels |
+| Ground validation | Missing ground reference | The simulator rejects a circuit without a ground reference |
+| Transient sample limit | Requested timestep finer than the sample budget allows | The result reports when the requested timestep is coarsened |
+| RC timestep refinement | Coarse and fine timestep runs | The finer run is required to reduce final-voltage error relative to the analytical RC result |
+| Inductor transient | Inductor current waveform | A finite, positive inductor-current waveform is required |
+
+## Implementation details to interpret carefully
+
+- The simulation engine uses a custom Modified Nodal Analysis (MNA) implementation with dense Gaussian elimination and partial pivoting.
+- Nonlinear operating points use Newton–Raphson iteration. A solution is rejected when the iteration budget is exhausted without meeting the convergence criterion.
+- Transient capacitor and inductor companion models use Backward Euler integration.
+- Transient runs are currently limited to 600 intervals. If the requested step would exceed that budget, the effective step is increased and a warning is returned.
+- The inductor waveform test checks that current samples are present, finite and positive. It is not yet an analytical accuracy benchmark for an RL or RLC response.
+- BJT operating-point values are currently derived from the simplified transistor model and require dedicated bias-point validation before quantitative accuracy claims are made.
+
+## Validation still required before publication claims
+
+1. Dedicated NPN and PNP bias-point cases with independently calculated reference values.
+2. A series RLC transient case compared with an analytical or independently generated reference response.
+3. A timestep-convergence study for inductor/RLC transients, not only RC charging.
+4. Comparison against ngspice or LTspice for selected operating-point, transient and AC circuits.
+5. Solver runtime measurements across increasing circuit sizes.
+6. Investigation and explanation of the previously observed transient current discrepancy.
+
+## Reporting rule
+
+Do not describe the simulator as fully SPICE-compatible or claim general numerical accuracy from the current test suite alone. Report the tested circuits, parameter values, tolerances, solver settings and known limitations alongside any results.
