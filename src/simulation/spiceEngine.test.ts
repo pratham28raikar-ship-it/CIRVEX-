@@ -229,3 +229,25 @@ test('RC transient timestep refinement moves the final voltage toward the analyt
   );
 });
 
+test('Inductor transient analysis reports a finite current waveform', () => {
+  const tpl = structuredClone(CIRCUIT_TEMPLATES[4]);
+  const seriesElement = tpl.components.find((c) => c.id === 'c_r1')!;
+  seriesElement.typeId = 'inductor';
+  seriesElement.ref = 'L1';
+  seriesElement.properties = { inductance: 10e-3, seriesResistance: 10 };
+  tpl.simulationConfig.mode = 'tran';
+  tpl.simulationConfig.tranDuration = 0.01;
+  tpl.simulationConfig.tranStep = 1e-5;
+
+  const res = runSpiceSimulation(tpl, 'schematic');
+  assert.equal(res.success, true, res.errors.join('; '));
+  const inductorCurrent = res.waveforms.find((w) => w.id === 'I(L1)');
+  assert.ok(inductorCurrent, 'Expected an inductor current waveform');
+  assert.equal(inductorCurrent.values.length, res.xAxis.length);
+  assert.ok(inductorCurrent.values.every(Number.isFinite), 'Inductor current samples must be finite');
+  assert.ok(
+    Math.max(...inductorCurrent.values) > 0,
+    'A DC step should produce a positive inductor current in this series circuit'
+  );
+});
+
