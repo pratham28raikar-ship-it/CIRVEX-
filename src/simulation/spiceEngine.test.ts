@@ -453,3 +453,37 @@ test('AC RC low-pass Bode magnitude and phase match analytical response across a
     );
   }
 });
+
+test('RC charging current error at 50 ms decreases when the Backward Euler timestep is reduced', () => {
+  const runAtStep = (tranStep: number) => {
+    const tpl = structuredClone(CIRCUIT_TEMPLATES[4]);
+    tpl.simulationConfig.mode = 'tran';
+    tpl.simulationConfig.tranDuration = 0.05;
+    tpl.simulationConfig.tranStep = tranStep;
+    const result = runSpiceSimulation(tpl, 'schematic');
+    assert.equal(result.success, true, result.errors.join('; '));
+    const current = result.waveforms.find((w) => w.id === 'I(C1)');
+    assert.ok(current, 'Expected capacitor charging-current waveform');
+    assert.equal(result.xAxis[result.xAxis.length - 1], 0.05);
+    return current.values[current.values.length - 1];
+  };
+
+  const coarseCurrent = runAtStep(200e-6);
+  const fineCurrent = runAtStep(100e-6);
+  const analyticalCurrent = (5 / 1000) * Math.exp(-0.05 / (1000 * 10e-6));
+  const coarseError = Math.abs(coarseCurrent - analyticalCurrent);
+  const fineError = Math.abs(fineCurrent - analyticalCurrent);
+
+  assert.ok(
+    Math.abs(coarseCurrent - 34.70e-6) < 0.2e-6,
+    'Expected the original 200 µs case near 34.70 µA, got ' + (coarseCurrent * 1e6).toFixed(3) + ' µA'
+  );
+  assert.ok(
+    Math.abs(analyticalCurrent - 33.69e-6) < 0.02e-6,
+    'Expected analytical current near 33.69 µA, got ' + (analyticalCurrent * 1e6).toFixed(3) + ' µA'
+  );
+  assert.ok(
+    fineError < coarseError,
+    'Expected 100 µs timestep to reduce current error; coarse=' + (coarseCurrent * 1e6) + ' µA, fine=' + (fineCurrent * 1e6) + ' µA, analytical=' + (analyticalCurrent * 1e6) + ' µA'
+  );
+});
