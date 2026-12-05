@@ -1156,7 +1156,24 @@ export function runSpiceSimulation(
       }
 
       const sol = solveComplexLinearSystem(A, b);
-      if (!sol) continue;
+      if (!sol) {
+        return {
+          success: false,
+          engine: 'cirvex-mna',
+          mode: 'ac',
+          timestamp: new Date().toISOString(),
+          errors: [`AC analysis failed to solve the MNA system at ${freq.toExponential(3)} Hz.`],
+          warnings: netOut.warnings,
+          netlist: netOut.netlist,
+          nodeVoltages,
+          componentOp,
+          xAxis,
+          xLabel: 'Frequency',
+          xUnit: 'Hz',
+          waveforms: [],
+          solveDurationMs: performance.now() - t0,
+        };
+      }
 
       for (const net of nonGroundNets) {
         const idx = netIdToNodeIdx[net.id];
