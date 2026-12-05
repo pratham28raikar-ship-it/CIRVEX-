@@ -895,6 +895,13 @@ export function runSpiceSimulation(
     const rawSteps = Math.max(40, Math.round(duration / Math.max(1e-7, cfg.tranStep)));
     const totalSteps = Math.min(maxSamples, rawSteps);
     const dt = duration / totalSteps;
+    const transientWarnings =
+      rawSteps > maxSamples
+        ? [
+            ...netOut.warnings,
+            `Requested transient timestep was coarsened to ${dt.toExponential(3)} s to respect the ${maxSamples}-step simulation limit.`,
+          ]
+        : netOut.warnings;
 
     // Reset capacitor initial conditions ONLY if explicit IC was specified; otherwise start at 0V for RC charging or DC OP
     for (const st of capStates.values()) {
@@ -939,7 +946,7 @@ export function runSpiceSimulation(
           mode: 'tran',
           timestamp: new Date().toISOString(),
           errors: [`Transient solver failed to converge at t = ${t.toExponential(3)} s.`],
-          warnings: netOut.warnings,
+          warnings: transientWarnings,
           netlist: netOut.netlist,
           nodeVoltages,
           componentOp,
@@ -1021,7 +1028,7 @@ export function runSpiceSimulation(
       mode: 'tran',
       timestamp: new Date().toISOString(),
       errors: [],
-      warnings: netOut.warnings,
+      warnings: transientWarnings,
       netlist: netOut.netlist,
       nodeVoltages,
       componentOp,
