@@ -728,7 +728,10 @@ export function runSpiceSimulation(
         return x;
       }
     }
-    return x;
+
+    // Do not expose the last Newton iterate as a valid solution when the
+    // convergence criterion was not met within the iteration limit.
+    return null;
   };
 
   // Initialize reactive element states
@@ -769,7 +772,7 @@ export function runSpiceSimulation(
       mode: cfg.mode,
       timestamp: new Date().toISOString(),
       errors: [
-        'Simulation failed to converge (singular matrix). Check for shorted voltage sources, missing ground, or open current loops.',
+        'DC operating-point solver did not converge (singular matrix or iteration limit reached). Check the circuit topology and component values.',
       ],
       warnings: netOut.warnings,
       netlist: netOut.netlist,
