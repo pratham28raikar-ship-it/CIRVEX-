@@ -75,6 +75,7 @@ export function generateSpiceNetlist(
   ];
 
   const modelsUsed = new Set<string>();
+  const externalSubcircuits = new Set<string>();
 
   for (const comp of project.components) {
     const def = getComponentDef(comp.typeId);
@@ -213,16 +214,19 @@ export function generateSpiceNetlist(
         break;
       }
       case 'ne555': {
+        externalSubcircuits.add('NE555');
         lines.push(
           `X_${comp.ref} ${n('gnd')} ${n('trig')} ${n('out')} ${n('reset')} ${n('ctrl')} ${n('thres')} ${n('disch')} ${n('vcc')} NE555`
         );
         break;
       }
       case 'opamp': {
+        externalSubcircuits.add('LM741');
         lines.push(`X_${comp.ref} ${n('in_p')} ${n('in_n')} ${n('vcc')} ${n('vee')} ${n('out')} LM741`);
         break;
       }
       case 'and_gate': {
+        externalSubcircuits.add('AND2');
         lines.push(`X_${comp.ref} ${n('a')} ${n('b')} ${n('y')} AND2`);
         break;
       }
@@ -258,6 +262,16 @@ export function generateSpiceNetlist(
         break;
       }
     }
+  }
+
+  if (externalSubcircuits.size > 0) {
+    const names = [...externalSubcircuits].sort();
+    const warning = `External subcircuit definitions required but not bundled: ${names.join(', ')}. Add matching .SUBCKT definitions or .include files before running this netlist in an external SPICE simulator.`;
+    warnings.push(warning);
+    lines.push('* EXPORT WARNING: This netlist references external subcircuits not included below.');
+    lines.push(`* Required definitions: ${names.join(', ')}`);
+    lines.push('* Supply the corresponding .SUBCKT definitions or .include files before external simulation.');
+    lines.push('');
   }
 
   if (modelsUsed.size > 0) {

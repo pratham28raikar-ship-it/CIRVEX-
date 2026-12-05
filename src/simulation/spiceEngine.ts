@@ -728,7 +728,10 @@ export function runSpiceSimulation(
         return x;
       }
     }
-    return x;
+
+    // Do not expose the last Newton iterate as a valid solution when the
+    // convergence criterion was not met within the iteration limit.
+    return null;
   };
 
   // Initialize reactive element states
@@ -769,7 +772,7 @@ export function runSpiceSimulation(
       mode: cfg.mode,
       timestamp: new Date().toISOString(),
       errors: [
-        'Simulation failed to converge (singular matrix). Check for shorted voltage sources, missing ground, or open current loops.',
+        'DC operating-point solver did not converge (singular matrix or iteration limit reached). Check the circuit topology and component values.',
       ],
       warnings: netOut.warnings,
       netlist: netOut.netlist,
@@ -1041,8 +1044,6 @@ export function runSpiceSimulation(
     for (let i = 0; i <= totalPts; i++) {
       const freq = fStart * Math.pow(fStop / fStart, i / totalPts);
       const omega = 2 * Math.PI * freq;
-      xAxis.push(freq);
-
       const A: Complex[][] = Array.from({ length: dim }, () =>
         Array.from({ length: dim }, () => ({ re: 0, im: 0 }))
       );
@@ -1112,7 +1113,30 @@ export function runSpiceSimulation(
       }
 
       const sol = solveComplexLinearSystem(A, b);
-      if (!sol) continue;
+      if (!sol) {
+        return {
+          success: false,
+          engine: 'cirvex-mna',
+          mode: 'ac',
+          timestamp: new Date().toISOString(),
+          errors: [
+            `AC sweep failed to solve the circuit at ${freq.toPrecision(6)} Hz. Check the circuit topology and component values.`,
+          ],
+          warnings: netOut.warnings,
+          netlist: netOut.netlist,
+          nodeVoltages: {},
+          componentOp: {},
+          xAxis: [],
+          xLabel: 'Frequency',
+          xUnit: 'Hz',
+          waveforms: [],
+          solveDurationMs: performance.now() - t0,
+        };
+      }
+
+      // Record the frequency only after its solution is available, keeping
+      // every trace aligned with the frequency axis.
+      xAxis.push(freq);
 
       for (const net of nonGroundNets) {
         const idx = netIdToNodeIdx[net.id];

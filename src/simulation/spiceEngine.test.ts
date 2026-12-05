@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { CIRCUIT_TEMPLATES } from '../data/templates';
 import { resolveBreadboardConnectivity, resolveSchematicConnectivity } from '../engine/connectivity';
 import { runSpiceSimulation } from './spiceEngine';
+import { generateSpiceNetlist } from './netlistGenerator';
 
 test('Crossing schematic wires without junction remain isolated', () => {
   const tpl = structuredClone(CIRCUIT_TEMPLATES[0]); // DC + Resistor
@@ -163,4 +164,13 @@ test('Validation rejects missing ground reference without fabricating results', 
   const res = runSpiceSimulation(tpl, 'schematic');
   assert.equal(res.success, false);
   assert.ok(res.errors.some((e) => e.toLowerCase().includes('ground')));
+});
+
+
+test('Netlist export warns when external subcircuit definitions are required', () => {
+  const tpl = structuredClone(CIRCUIT_TEMPLATES[6]); // NE555 astable oscillator
+  const output = generateSpiceNetlist(tpl, 'schematic');
+  assert.ok(output.warnings.some((warning) => warning.includes('NE555')));
+  assert.ok(output.netlist.includes('Required definitions: NE555'));
+  assert.ok(output.netlist.includes('Supply the corresponding .SUBCKT definitions'));
 });
