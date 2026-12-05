@@ -179,3 +179,29 @@ test('Transient analysis warns when the requested timestep is coarsened by the s
     'The result must disclose that the requested timestep was not preserved'
   );
 });
+
+test('AC RC low-pass response includes the expected phase lag', () => {
+  const tpl = structuredClone(CIRCUIT_TEMPLATES[4]);
+  tpl.components.find((c) => c.id === 'c_v1')!.typeId = 'ac_source';
+  tpl.components.find((c) => c.id === 'c_v1')!.properties = {
+    amplitude: 1,
+    frequency: 100,
+    dcOffset: 0,
+    phase: 0,
+    acMagnitude: 1,
+  };
+  tpl.simulationConfig.mode = 'ac';
+  tpl.simulationConfig.acStartFreq = 100;
+  tpl.simulationConfig.acStopFreq = 110;
+  tpl.simulationConfig.acPointsPerDecade = 20;
+
+  const res = runSpiceSimulation(tpl, 'schematic');
+  assert.equal(res.success, true, res.errors.join('; '));
+  const output = res.waveforms.find((w) => w.id.includes('VCAP'));
+  assert.ok(output?.phaseValues?.length, 'Expected AC phase data for the capacitor output node');
+  const expectedPhase = -(Math.atan(2 * Math.PI * 100 * 1000 * 10e-6) * 180) / Math.PI;
+  assert.ok(
+    Math.abs(output.phaseValues[0] - expectedPhase) < 2,
+    `Expected approximately ${expectedPhase.toFixed(1)}° phase, got ${output.phaseValues[0]}°`
+  );
+});
