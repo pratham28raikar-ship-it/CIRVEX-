@@ -741,7 +741,9 @@ export function runSpiceSimulation(
         return x;
       }
     }
-    return x;
+    // Do not report the final iterate as a valid solution when Newton-Raphson
+    // has exhausted its iteration budget without meeting the convergence tolerance.
+    return null;
   };
 
   // Initialize reactive element states
