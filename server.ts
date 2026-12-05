@@ -20,6 +20,7 @@ async function startServer() {
       ok: true,
       service: 'cirvex-simulation-engine',
       engine: 'cirvex-mna',
+      build: 'bjt-op-diagnostic-2026-12-06',
     });
   });
 
