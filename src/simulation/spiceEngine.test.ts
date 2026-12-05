@@ -249,6 +249,18 @@ test('Inductor transient analysis reports a finite current waveform', () => {
     Math.max(...inductorCurrent.values) > 0,
     'A DC step should produce a positive inductor current in this series circuit'
   );
+  const finalInductorCurrent = inductorCurrent.values[inductorCurrent.values.length - 1];
+  assert.ok(
+    Math.abs(res.componentOp[seriesElement.id].current - finalInductorCurrent) < 1e-9,
+    'The reported final inductor operating-point current should match the final transient sample'
+  );
+  const capacitorCurrent = res.waveforms.find((w) => w.id === 'I(C1)');
+  assert.ok(capacitorCurrent, 'Expected a capacitor current waveform');
+  const finalCapacitorCurrent = capacitorCurrent.values[capacitorCurrent.values.length - 1];
+  assert.ok(
+    Math.abs(res.componentOp['c_c1'].current - finalCapacitorCurrent) < 1e-9,
+    'The reported final capacitor operating-point current should match the final transient sample'
+  );
 });
 
 test('NPN common-emitter bias point reports a forward-active operating point', () => {
