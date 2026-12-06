@@ -1,0 +1,21 @@
+{
+  "upload_type": "software",
+  "title": "CIRVEX: A Unified Web-Based Platform for Schematic Capture, Virtual Breadboard Prototyping and Circuit Simulation",
+  "creators": [
+    {
+      "name": "Raikar, Pratham",
+      "affiliation": "Department of Electrical and Electronics Engineering, Jain (Deemed-to-be University), Bengaluru, India"
+    }
+  ],
+  "description": "CIRVEX is a browser-based electronic design automation environment combining schematic capture, virtual breadboard prototyping and circuit simulation. This metadata file is prepared for a future versioned software release. The release version and DOI must be assigned by the archival service after a GitHub release is created.",
+  "access_right": "open",
+  "license": "MIT",
+  "keywords": [
+    "circuit simulation",
+    "electronic design automation",
+    "virtual laboratory",
+    "web-based software",
+    "modified nodal analysis"
+  ],
+  "version": "0.0.0"
+}
