@@ -118,9 +118,12 @@ CIRVEX is an ongoing software project. Its simulation capabilities are intended 
 
 ## Citing CIRVEX
 
-Citation metadata is provided in [CITATION.cff](CITATION.cff). The source code and associated research materials are being archived on Figshare.
+Citation metadata is provided in [CITATION.cff](CITATION.cff). The archived software release is publicly available on Figshare.
 
-A Figshare DOI has been reserved for the software record: **10.6084/m9.figshare.35234164**. The DOI will become active when the Figshare record is published. Until then, cite the GitHub repository URL above.
+**Software archive (Figshare):** [https://doi.org/10.6084/m9.figshare.35234164](https://doi.org/10.6084/m9.figshare.35234164)  
+**Source code (GitHub):** https://github.com/pratham28raikar-ship-it/CIRVEX-
+
+Please cite the Figshare DOI when referring to the archived software record. The GitHub repository is the development source; the Figshare record identifies the archived software deposit.
 
 For current validation scope and limitations, see [docs/VALIDATION.md](docs/VALIDATION.md).
 
