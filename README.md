@@ -109,7 +109,7 @@ The production server serves the built frontend and the backend API.
 
 ## Research and Validation Documentation
 
-- [Simulator validation coverage](docs/VALIDATION.md) — automated checks, solver details and outstanding validation work.
+- [Simulator validation coverage](docs/VALIDATION.md) — automated checks, solver details and validation evidence.
 - [Recent virtual-laboratory literature](docs/LITERATURE_REVIEW_SOURCES.md) — candidate peer-reviewed sources for the related-work section.
 
 ## Project Status
@@ -118,7 +118,9 @@ CIRVEX is an ongoing software project. Its simulation capabilities are intended 
 
 ## Citing CIRVEX
 
-Citation metadata is provided in [CITATION.cff](CITATION.cff). The repository also includes [.zenodo.json](.zenodo.json) to prepare metadata for a future Zenodo archive. A version-specific DOI will be added after a reviewed GitHub release is archived by Zenodo.
+Citation metadata is provided in [CITATION.cff](CITATION.cff). The source code and associated research materials are being archived on Figshare.
+
+A Figshare DOI has been reserved for the software record: **10.6084/m9.figshare.35234164**. The DOI will become active when the Figshare record is published. Until then, cite the GitHub repository URL above.
 
 For current validation scope and limitations, see [docs/VALIDATION.md](docs/VALIDATION.md).
 
@@ -131,4 +133,3 @@ CIRVEX is released under the [MIT License](LICENSE). Copyright (c) 2026 Pratham 
 **Pratham Raikar**  
 Department of Electrical and Electronics Engineering  
 Jain (Deemed-to-be University), Bengaluru, India
-
