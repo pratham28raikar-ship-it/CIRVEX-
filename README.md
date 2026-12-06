@@ -116,6 +116,12 @@ The production server serves the built frontend and the backend API.
 
 CIRVEX is an ongoing software project. Its simulation capabilities are intended primarily for introductory and educational circuit-design activities. Component models and supported analyses have limitations, and results should be interpreted within those limitations.
 
+## Citing CIRVEX
+
+Citation metadata is provided in [CITATION.cff](CITATION.cff). The repository also includes [.zenodo.json](.zenodo.json) to prepare metadata for a future Zenodo archive. A version-specific DOI will be added after a reviewed GitHub release is archived by Zenodo.
+
+For current validation scope and limitations, see [docs/VALIDATION.md](docs/VALIDATION.md).
+
 ## License
 
 CIRVEX is released under the [MIT License](LICENSE). Copyright (c) 2026 Pratham Raikar.
